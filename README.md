@@ -10,6 +10,22 @@ The SBRC also has a serial interface, but I didn't want to hook it up to my comp
 
 ![](assets/pic_top.jpg)
 
+## WiFi setup (WiFiManager + mDNS)
+
+1. Flash: `pio run -t upload`
+2. First boot: the ESP opens the WiFi network `sbrc-setup` (open, no password) at 192.168.0.1.
+   Join it; a captive portal opens (or browse to http://192.168.0.1). Pick your network and enter its password.
+3. The ESP saves the credentials, joins your network and is reachable as `sbrc.local:4200`
+   (mDNS service `_sbrc._tcp`). The bridge also works on the setup AP at `192.168.0.1:4200`.
+4. If the saved network can't be reached at boot, or is lost for 60s, the setup portal reopens.
+   If nobody uses the portal for 3 minutes, the ESP reboots and tries the saved network again (it keeps
+   doing this until the network is back, e.g. after a power cut where the router boots slowly).
+   If the saved network comes back while the portal is open, the portal closes immediately.
+
+Change the names (or set an AP password) with the `build_flags` in `platformio.ini`.
+
+Talk to the relay computer: `nc sbrc.local 4200`
+
 PlatformIO commands:
 
 - `pio run` - process/build project from the current directory
