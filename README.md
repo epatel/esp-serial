@@ -37,16 +37,31 @@ PlatformIO commands:
 - `pio run --help` - additional information
 
 
+## Wiring
+
+```mermaid
+flowchart LR
+    subgraph SBC["Relay computer"]
+        TTL["TTL serial header<br/>TX · RX · GND"]
+        PWR["5V supply"]
+    end
+    REG["3.3V regulator"]
+    subgraph ESP["ESP-03"]
+        U["UART RX / TX<br/>9600 8N1"]
+        V["3.3V · CH_PD"]
+    end
+    TTL -- "SBC TX → ESP RX" --> U
+    U -- "ESP TX → SBC RX" --> TTL
+    PWR --> REG --> V
+    ESP -. "WiFi, TCP 4200<br/>sbrc.local" .-> Host["Laptop / nc"]
+```
+
+No level shifter: the ESP8266 I/O pins tolerate the 5V serial levels (its VCC must still be 3.3V).
+
 ## ESP-03 (512k) top view
 
-```
-	        [ant]
-   3.3v  o----+   o  Antenna (ignore)
- GPIO14  o    +---o  CH_PD
- GPIO12  o        o  GPIO16
- GPIO13  o        o  RX
- GPIO15  o------+ o  TX
-  GPIO2  o      | o  NC
-  GPIO0  o-Prog-+-o  GND
+![ESP-03 pinout with solder bridges](assets/esp03-pinout.svg)
 
-```
+- **3.3V → CH_PD**: chip enable, always on.
+- **GPIO15 → GND**: boot strap for normal boot from flash.
+- **GPIO0 → GND (PROG)**: close only while powering up to flash new firmware.
