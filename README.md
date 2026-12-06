@@ -61,9 +61,22 @@ Data lines are *crossed*, like a regular adapter, and there is no RESET jumper:
 | pin 1 (TX) | ESP **RX** |
 | pin 0 (RX) | ESP **TX** |
 
-Then follow the same steps as for the Uno (the port shows up as `cu.usbmodem…`).
-115200 baud is near the limit for the byte-by-byte passthrough; if uploads fail part-way, set
-both `upload_speed = 57600` in `platformio.ini` and `BAUD 57600` in the sketch.
+Then follow the same steps as for the Uno (the port shows up as `cu.usbmodem…`), but use the
+`esp03_leonardo` environment for both erase and upload:
+
+```
+pio run -e esp03_leonardo -t erase  --upload-port /dev/cu.usbmodemXXXX
+pio run -e esp03_leonardo -t upload --upload-port /dev/cu.usbmodemXXXX
+```
+
+Why: esptool's default reset toggles DTR and leaves it low, and the Leonardo silently drops
+everything it would send back over USB while DTR is low, so esptool never hears the ESP. The
+`esp03_leonardo` environment leaves the control lines alone. If a failed attempt leaves the ESP
+unresponsive, power-cycle it with PROG still closed and retry.
+
+The sketch also works around an Arduino AVR core bug where a zero-length USB packet from the host
+(macOS sends one after transfers that are a multiple of 64 bytes) hangs the CDC receive path.
+Tested: flashing a 368KB image through a Leonardo from macOS at 115200.
 
 ## WiFi setup (WiFiManager + mDNS)
 
