@@ -10,9 +10,45 @@ The SBRC also has a serial interface, but I didn't want to hook it up to my comp
 
 ![](assets/pic_top.jpg)
 
+## Flashing
+
+The ESP-03 has no USB, so it is flashed over its serial pins. Disconnect it from the relay
+computer first (both the serial and the power wires), so the SBC doesn't fight the programmer
+on the ESP RX line. The board's own 3.3V regulator is fed 5V by the programmer.
+
+### Using an Arduino Uno as the USB-serial adapter
+
+Jumper the Uno's **RESET to GND**. This holds the Uno's ATmega328 in reset so its USB chip
+talks straight to pins 0/1. Because of that, TX and RX are wired *straight*, not crossed:
+
+| Arduino Uno | ESP board |
+|---|---|
+| RESET | Uno GND (jumper on the Uno) |
+| 5V | regulator input (where the red wire goes) |
+| GND | GND |
+| pin 0 (RX) | ESP **RX** |
+| pin 1 (TX) | ESP **TX** |
+
+(With a regular USB-serial adapter use the same power/GND wiring but cross the data lines:
+adapter TX → ESP RX, ESP TX → adapter RX.)
+
+1. Close the **PROG** link (GPIO0 → GND), then plug the Uno into USB. The ESP boots into flash mode.
+2. Find the port: `ls /dev/cu.*` (genuine Uno: `cu.usbmodem…`, clones: `cu.usbserial…` / `cu.wchusbserial…`).
+3. Erase old settings and flash:
+   ```
+   pio run -t erase  --upload-port /dev/cu.usbmodemXXXX
+   pio run -t upload --upload-port /dev/cu.usbmodemXXXX
+   ```
+   If the upload can't connect after the erase, replug USB (PROG still closed) and retry.
+4. Open the PROG link and power-cycle. Do the WiFi setup below while still powered from the Uno,
+   then reconnect the wires to the relay computer.
+
+Troubleshooting: no connection → swap pins 0/1, check PROG was closed at power-up, and that the
+SBC is disconnected. Uploads failing part-way → lower `upload_speed` in `platformio.ini` to 57600.
+
 ## WiFi setup (WiFiManager + mDNS)
 
-1. Flash: `pio run -t upload`
+1. Flash it (see above).
 2. First boot: the ESP opens the WiFi network `sbrc-setup` (open, no password) at 192.168.0.1.
    Join it; a captive portal opens (or browse to http://192.168.0.1). Pick your network and enter its password.
 3. The ESP saves the credentials, joins your network and is reachable as `sbrc.local:4200`
