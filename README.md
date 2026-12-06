@@ -46,6 +46,25 @@ adapter TX → ESP RX, ESP TX → adapter RX.)
 Troubleshooting: no connection → swap pins 0/1, check PROG was closed at power-up, and that the
 SBC is disconnected. Uploads failing part-way → lower `upload_speed` in `platformio.ini` to 57600.
 
+### Using an Arduino Leonardo
+
+The Leonardo has native USB and no separate USB-serial chip, so the RESET trick doesn't work
+(pins 0/1 are not connected to USB). Instead upload the passthrough sketch
+[`tools/leonardo-passthrough/leonardo-passthrough.ino`](tools/leonardo-passthrough/leonardo-passthrough.ino)
+with the Arduino IDE (board: Arduino Leonardo). It copies bytes between USB and pins 0/1.
+Data lines are *crossed*, like a regular adapter, and there is no RESET jumper:
+
+| Arduino Leonardo | ESP board |
+|---|---|
+| 5V | regulator input (where the red wire goes) |
+| GND | GND |
+| pin 1 (TX) | ESP **RX** |
+| pin 0 (RX) | ESP **TX** |
+
+Then follow the same steps as for the Uno (the port shows up as `cu.usbmodem…`).
+115200 baud is near the limit for the byte-by-byte passthrough; if uploads fail part-way, set
+both `upload_speed = 57600` in `platformio.ini` and `BAUD 57600` in the sketch.
+
 ## WiFi setup (WiFiManager + mDNS)
 
 1. Flash it (see above).
